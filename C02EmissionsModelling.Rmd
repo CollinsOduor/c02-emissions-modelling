@@ -1,0 +1,275 @@
+---
+title: "Fuel Consumption Analysis"
+author: "Collins Oduor"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+# Setup and configuration
+```{r setup, include=F}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r, include=T}
+# Import needed packages
+# Install if necessary
+
+libs <- c("tidyverse", "dplyr", "gridExtra", "ggplot2", "ggfortify", "broom", "ggcorrplot", "corrr", "corrplot", "MASS", "datarium", "broom")
+
+for (i in libs) {
+  if (!(i %in% installed.packages())) {
+    install.packages(i)
+  }
+  library(i, character.only = T)
+}
+```
+
+```{r}
+theme_set(theme_classic())
+```
+
+
+```{r}
+df <- read.csv("FuelConsumption.csv")
+```
+
+```{r}
+dim(df)
+```
+The data contains 1067 records, each of which contains 13 attributes.
+
+```{r}
+names(df)
+```
+
+```{r}
+#View(df)
+```
+
+```{r}
+truncated_df <- df[, c("ENGINESIZE", "CYLINDERS", "FUELCONSUMPTION_COMB", "CO2EMISSIONS")]
+```
+The 13 attributes alluded to in the previous cell are as shown above.
+
+Linear Regression as a method of modelling works on the following assumptions:
+1. Linearity - the predictor(s) and predicted variables should share a linear relationship.
+2. Independence of error terms - knowing one residual should not give a hint as to what the next residual will be.
+3. Homoscedasticity - the errors should not change with change in values of the predictor 
+4. Normality of error terms - the residuals should be normally distributed, with mean 0 and constant variance.
+5. No (or little) multicollinearity between independent terms - to avoid cyclic relationships, which can sometimes be counter-intuitive.
+
+There exist different techniques of confirming these assumptions, including graphical and statistical methods.
+
+```{r}
+ggplot(truncated_df,aes(x = CYLINDERS)) +
+  geom_histogram(binwidth = 1, fill = "blue", color = "black") +
+  labs(title = "Distribution of Cylinders", x = "Cylinders", y = "Count")
+```
+Cylinders 
+```{r}
+ggplot(truncated_df,aes(x = CYLINDERS)) +
+  geom_density(fill = "blue", alpha = 0.5) +
+  labs(title = "Density plot of Cylinders", x = "Cylinders", y = "Density")
+```
+
+```{r}
+ggplot(truncated_df,aes(x = ENGINESIZE)) +
+  geom_histogram(binwidth = 0.5, fill = "red", color = "black") +
+  labs(title = "Distribution of Engine Size", x = "Engine Size", y = "Count")
+```
+
+```{r}
+ggplot(truncated_df,aes(x = ENGINESIZE)) +
+  geom_density(fill = "red", alpha = 0.5) +
+  labs(title = "Density plot of Engine Size", x = "Engine Size", y = "Density")
+```
+
+
+```{r}
+ggplot(truncated_df,aes(x = FUELCONSUMPTION_COMB)) +
+  geom_histogram(binwidth = 1, fill = "green", color = "black") +
+  labs(title = "Distribution of Fuel Consumption", x = "Fuel Consumption", y = "Count")
+```
+
+```{r}
+ggplot(truncated_df,aes(x = FUELCONSUMPTION_COMB)) +
+  geom_density(fill = "green", alpha = 0.5) +
+  labs(title = "Density plot of Fuel Consumption", x = "Fuel Consumption", y = "Density")
+```
+
+
+```{r}
+ggplot(truncated_df,aes(x = CO2EMISSIONS)) +
+  geom_histogram(binwidth = 10, fill = "purple", color = "black") +
+  labs(title = "Distribution of CO2 Emissions", x = "CO2 Emissions", y = "Count")
+```
+
+```{r}
+ggplot(truncated_df,aes(x = CO2EMISSIONS)) +
+  geom_density(fill = "purple", alpha = 0.5) +
+  labs(title = "Density plot of CO2 Emissions", x = "CO2 Emissions", y = "Density")
+```
+
+
+```{r}
+ggplot(truncated_df, aes (x = ENGINESIZE, y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title="Relationship between C02 emissions and Engine size", x = "Engine Size", y = "CO2 Emissions")
+```
+```{r}
+ggplot(truncated_df, aes (x = log(ENGINESIZE), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the log of engine size", x = "Engine Size - log transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = sin(ENGINESIZE), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the sine of engine size", x = "Engine Size - sine transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = sqrt(ENGINESIZE), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the square root of engine size", x = "Engine Size - sqrt transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = FUELCONSUMPTION_COMB, y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and fuel consumption", x = "Fuel Consumption (Combined)", y = "CO2 Emissions")
+```
+```{r}
+ggplot(truncated_df, aes (x = log(FUELCONSUMPTION_COMB), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the log of fuel consumption", x = "Fuel Consumption (Combined) - log transformed", y = "CO2 Emissions")
+```
+```{r}
+ggplot(truncated_df, aes (x = sin(FUELCONSUMPTION_COMB), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the sine of fuel consumption", x = "Fuel Consumption (Combined) - sine transformed", y = "CO2 Emissions")
+```
+```{r}
+ggplot(truncated_df, aes (x = sqrt(FUELCONSUMPTION_COMB), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and the square root fuel consumption", x = "Fuel Consumption (Combined) - sqrt transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = CYLINDERS, y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and number of cylinders", x = "Cylinders", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = log(CYLINDERS), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and log of number of cylinders", x = "Cylinders - log transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = sin(CYLINDERS), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and sine of number of cylinders", x = "Cylinders - sine transformed", y = "CO2 Emissions")
+```
+
+```{r}
+ggplot(truncated_df, aes (x = sqrt(CYLINDERS), y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  labs (title = "Relationship between C02 emissions and square root of number of cylinders", x = "Cylinders - sqrt transformed", y = "CO2 Emissions")
+```
+
+# Modelling
+```{r}
+# Set a seed for reproducibility
+set.seed(123)
+```
+
+```{r}
+total_rows = nrow(truncated_df)
+train_size = floor(0.8 * total_rows)
+train_indices <- sample(seq_len(total_rows), size = train_size)
+train = truncated_df[train_indices,]
+test <- truncated_df[-train_indices, ]
+```
+
+80% of the rows were taken randomly. Random sampling was preferred to avoid any inaccuracies that might occur due to ordering of the original dataset.
+
+## Simple Linear Model
+
+#### With raw data
+
+```{r}
+baseline_model <- lm(CO2EMISSIONS ~ ENGINESIZE, data = train)
+summary(baseline_model)
+```
+
+#### With log transformation
+```{r}
+baseline_model_with_log_transformation <- lm(CO2EMISSIONS ~ log(ENGINESIZE), data = train)
+summary(baseline_model_with_log_transformation)
+```
+
+#### With sine transformation
+
+```{r}
+baseline_model_with_sine_transformation <- lm(CO2EMISSIONS ~ sin(ENGINESIZE), data = train)
+summary(baseline_model_with_sine_transformation)
+```
+
+#### With squareroot transformation
+
+```{r}
+baseline_model_with_sqrt_transformation <- lm(CO2EMISSIONS ~ sqrt(ENGINESIZE), data = train)
+summary(baseline_model_with_sqrt_transformation)
+```
+
+
+### Fitting regression model
+```{r}
+ggplot(train, aes (x = ENGINESIZE, y = CO2EMISSIONS)) +
+  geom_point(color = "blue") +
+  geom_smooth(method = "lm", color = "red") +
+  labs (x = "Engine Size", y = "CO2 Emissions", title = "Linear Regression Model")
+```
+
+```{r}
+test$predictions <- predict(baseline_model, newdata = test)
+```
+
+### Evaluation
+
+```{r}
+mse <- mean((test$CO2EMISSIONS - test$predictions)^2)
+rmse <- sqrt(mse)
+cat("Mean Squared Error:", mse, "\n")
+cat("Root Mean Squared Error:", rmse, "\n")
+```
+
+### Multiple Linear Model
+
+```{r}
+model_multiple_engine_fuelcons <- lm(CO2EMISSIONS ~ ENGINESIZE + FUELCONSUMPTION_COMB, data = train)
+summary(model_multiple_engine_fuelcons)
+```
+
+```{r}
+model_multiple_engine_fuelcons_log <- lm(CO2EMISSIONS ~ log(ENGINESIZE) + log(FUELCONSUMPTION_COMB), data = train)
+
+# Displaying model summary
+summary(model_multiple_engine_fuelcons_log)
+```
+
+```{r}
+model_multiple_engine_fuelcons_sine <- lm(CO2EMISSIONS ~ sin(ENGINESIZE) + sin(FUELCONSUMPTION_COMB), data = train)
+
+# Displaying model summary
+summary(model_multiple_engine_fuelcons_sine)
+```
+
+```{r}
+model_multiple_engine_fuelcons_sqrt <- lm(CO2EMISSIONS ~ sqrt(ENGINESIZE) + sqrt(FUELCONSUMPTION_COMB), data = train)
+
+# Displaying model summary
+summary(model_multiple_engine_fuelcons_sqrt)
+```
